@@ -64,8 +64,12 @@ HWND                hwndMag;
 HWND                hwndHost;
 RECT                magWindowRect;
 RECT                hostWindowRect;
+int width = (int)((magWindowRect.right - magWindowRect.left) / MAGFACTOR);
+int height = (int)((magWindowRect.bottom - magWindowRect.top) / MAGFACTOR);
+RECT sourceRect{};
 
 // Forward declarations.
+int                 SetupEyeTracker();
 ATOM                RegisterHostWindowClass(HINSTANCE hInstance);
 BOOL                SetupMagnifier(HINSTANCE hinst);
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
@@ -73,19 +77,18 @@ void CALLBACK       UpdateMagWindow(HWND hwnd, UINT uMsg, UINT_PTR idEvent, DWOR
 void                GoFullScreen();
 void                GoPartialScreen();
 BOOL                isFullScreen = FALSE;
-
-//
-// FUNCTION: WinMain()
-//
-// PURPOSE: Entry point for the application.
-//
+tobii_error_t       result;
+tobii_device_t*     device = NULL;
 void gaze_point_callback(tobii_gaze_point_t const* gaze_point, void* /* user_data */)
 {
+    
+
     // Check that the data is valid before using it
     if (gaze_point->validity == TOBII_VALIDITY_VALID)
-        printf("Gaze point: %f, %f\n",
-            gaze_point->position_xy[0],
-            gaze_point->position_xy[1]);
+    {
+        sourceRect.left = (int)gaze_point->position_xy[0] - width / 2;
+        sourceRect.top = (int)gaze_point->position_xy[1] - height / 2;
+    }
 }
 
 void url_receiver(char const* url, void* user_data)
@@ -97,14 +100,10 @@ void url_receiver(char const* url, void* user_data)
         strcpy(buffer, url);
 }
 
-int APIENTRY WinMain(_In_ HINSTANCE hInstance,
-                     _In_opt_ HINSTANCE /*hPrevInstance*/,
-                     _In_ LPSTR     /*lpCmdLine*/,
-                     _In_ int       nCmdShow)
-{
+int SetupEyeTracker() {
     // Create API
     tobii_api_t* api = NULL;
-    tobii_error_t result = tobii_api_create(&api, NULL, NULL);
+    result = tobii_api_create(&api, NULL, NULL);
     assert(result == TOBII_ERROR_NO_ERROR);
 
     // Enumerate devices to find connected eye trackers, keep the first
@@ -118,14 +117,26 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
     }
 
     // Connect to the first tracker found
-    tobii_device_t* device = NULL;
+    /*tobii_device_t* device = NULL;*/
     result = tobii_device_create(api, url, TOBII_FIELD_OF_USE_INTERACTIVE, &device);
     assert(result == TOBII_ERROR_NO_ERROR);
 
     // Subscribe to gaze data
     result = tobii_gaze_point_subscribe(device, gaze_point_callback, 0);
     assert(result == TOBII_ERROR_NO_ERROR);
-
+    return 0;
+}
+//
+// FUNCTION: WinMain()
+//
+// PURPOSE: Entry point for the application.
+//
+int APIENTRY WinMain(_In_ HINSTANCE hInstance,
+                     _In_opt_ HINSTANCE /*hPrevInstance*/,
+                     _In_ LPSTR     /*lpCmdLine*/,
+                     _In_ int       nCmdShow)
+{
+    SetupEyeTracker();
     if (FALSE == MagInitialize())
     {
         return 0;
@@ -308,16 +319,17 @@ void CALLBACK UpdateMagWindow(HWND /*hwnd*/, UINT /*uMsg*/, UINT_PTR /*idEvent*/
     //    assert(result == TOBII_ERROR_NO_ERROR);
     //}
 
-    //tobii_gaze_point_t const* gaze_point;
+    
 
     POINT mousePoint;
     GetCursorPos(&mousePoint);
 
-    int width = (int)((magWindowRect.right - magWindowRect.left) / MAGFACTOR);
-    int height = (int)((magWindowRect.bottom - magWindowRect.top) / MAGFACTOR);
-    RECT sourceRect;
-    sourceRect.left = mousePoint.x - width / 2;
-    sourceRect.top = mousePoint.y -  height / 2;
+    // Process callbacks on this thread if data is available
+       result = tobii_device_process_callbacks(device);
+       assert(result == TOBII_ERROR_NO_ERROR);
+
+    /*sourceRect.left = mousePoint.x - width / 2;
+    sourceRect.top = mousePoint.y -  height / 2;*/
 
     // Don't scroll outside desktop area.
     if (sourceRect.left < 0)
