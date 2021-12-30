@@ -67,9 +67,11 @@ RECT                hostWindowRect;
 int width = (int)((magWindowRect.right - magWindowRect.left) / MAGFACTOR);
 int height = (int)((magWindowRect.bottom - magWindowRect.top) / MAGFACTOR);
 RECT sourceRect{};
+int horizontal = 0;
+int vertical = 0;
 
 // Forward declarations.
-void                 SetupEyeTracker();
+void                SetupEyeTracker();
 ATOM                RegisterHostWindowClass(HINSTANCE hInstance);
 BOOL                SetupMagnifier(HINSTANCE hinst);
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
@@ -86,8 +88,8 @@ void gaze_point_callback(tobii_gaze_point_t const* gaze_point, void* /* user_dat
     // Check that the data is valid before using it
     if (gaze_point->validity == TOBII_VALIDITY_VALID)
     {
-        sourceRect.left = (LONG)(gaze_point->position_xy[0] * 1366) - width / 2;
-        sourceRect.top = (LONG)(gaze_point->position_xy[1] * 768) - height / 2;
+        sourceRect.left = (LONG)(gaze_point->position_xy[0] * horizontal) - width / 2;
+        sourceRect.top = (LONG)(gaze_point->position_xy[1] * vertical) - height / 2;
     }
 
 }  
@@ -127,6 +129,20 @@ void url_receiver(char const* url, void* user_data)
     assert(result == TOBII_ERROR_NO_ERROR);
     // return 0;
 }
+ void GetDesktopResolution(int, int)
+ {
+     RECT desktop;
+     // Get a handle to the desktop window
+     const HWND hDesktop = GetDesktopWindow();
+     // Get the size of screen to the variable desktop
+     GetWindowRect(hDesktop, &desktop);
+     // The top left corner will have coordinates (0,0)
+     // and the bottom right corner will have coordinates
+     // (horizontal, vertical)
+     horizontal = desktop.right;
+     vertical = desktop.bottom;
+ }
+
 //
 // FUNCTION: WinMain()
 //
@@ -137,6 +153,7 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
                      _In_ LPSTR     /*lpCmdLine*/,
                      _In_ int       nCmdShow)
 {
+    GetDesktopResolution(horizontal, vertical);
     //SetupEyeTracker();
     tobii_api_t* api = NULL;
     result = tobii_api_create(&api, NULL, NULL);

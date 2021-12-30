@@ -86,9 +86,10 @@
       <WarningLevel>Level4</WarningLevel>
       <TreatWarningAsError>true</TreatWarningAsError>
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>C:\Users\jhcov\Documents\streamEngine\lib\tobii;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>magnification.lib;tobii_stream_engine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>magnification.lib;C:\Users\jhcov\Documents\streamEngine\lib\tobii\tobii_stream_engine.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <RandomizedBaseAddress>false</RandomizedBaseAddress>
       <DataExecutionPrevention>
