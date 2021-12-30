@@ -69,7 +69,7 @@ int height = (int)((magWindowRect.bottom - magWindowRect.top) / MAGFACTOR);
 RECT sourceRect{};
 
 // Forward declarations.
-int                 SetupEyeTracker();
+void                 SetupEyeTracker();
 ATOM                RegisterHostWindowClass(HINSTANCE hInstance);
 BOOL                SetupMagnifier(HINSTANCE hinst);
 LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
@@ -86,10 +86,11 @@ void gaze_point_callback(tobii_gaze_point_t const* gaze_point, void* /* user_dat
     // Check that the data is valid before using it
     if (gaze_point->validity == TOBII_VALIDITY_VALID)
     {
-        sourceRect.left = (int)gaze_point->position_xy[0] - width / 2;
-        sourceRect.top = (int)gaze_point->position_xy[1] - height / 2;
+        sourceRect.left = (LONG)(gaze_point->position_xy[0] * 1366) - width / 2;
+        sourceRect.top = (LONG)(gaze_point->position_xy[1] * 768) - height / 2;
     }
-}
+
+}  
 
 void url_receiver(char const* url, void* user_data)
 {
@@ -100,7 +101,7 @@ void url_receiver(char const* url, void* user_data)
         strcpy(buffer, url);
 }
 
-int SetupEyeTracker() {
+ void SetupEyeTracker() {
     // Create API
     tobii_api_t* api = NULL;
     result = tobii_api_create(&api, NULL, NULL);
@@ -113,7 +114,7 @@ int SetupEyeTracker() {
     if (*url == '\0')
     {
         printf("Error: No device found\n");
-        return 1;
+    //    return 1;
     }
 
     // Connect to the first tracker found
@@ -124,7 +125,7 @@ int SetupEyeTracker() {
     // Subscribe to gaze data
     result = tobii_gaze_point_subscribe(device, gaze_point_callback, 0);
     assert(result == TOBII_ERROR_NO_ERROR);
-    return 0;
+    // return 0;
 }
 //
 // FUNCTION: WinMain()
@@ -136,7 +137,29 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance,
                      _In_ LPSTR     /*lpCmdLine*/,
                      _In_ int       nCmdShow)
 {
-    SetupEyeTracker();
+    //SetupEyeTracker();
+    tobii_api_t* api = NULL;
+    result = tobii_api_create(&api, NULL, NULL);
+    assert(result == TOBII_ERROR_NO_ERROR);
+
+    // Enumerate devices to find connected eye trackers, keep the first
+    char url[256] = { 0 };
+    result = tobii_enumerate_local_device_urls(api, url_receiver, url);
+    assert(result == TOBII_ERROR_NO_ERROR);
+    if (*url == '\0')
+    {
+        printf("Error: No device found\n");
+        //    return 1;
+    }
+
+    // Connect to the first tracker found
+    /*tobii_device_t* device = NULL;*/
+    result = tobii_device_create(api, url, TOBII_FIELD_OF_USE_INTERACTIVE, &device);
+    assert(result == TOBII_ERROR_NO_ERROR);
+
+    // Subscribe to gaze data
+    result = tobii_gaze_point_subscribe(device, gaze_point_callback, 0);
+    assert(result == TOBII_ERROR_NO_ERROR);
     if (FALSE == MagInitialize())
     {
         return 0;
@@ -321,8 +344,8 @@ void CALLBACK UpdateMagWindow(HWND /*hwnd*/, UINT /*uMsg*/, UINT_PTR /*idEvent*/
 
     
 
-    POINT mousePoint;
-    GetCursorPos(&mousePoint);
+   /* POINT mousePoint;
+    GetCursorPos(&mousePoint);*/
 
     // Process callbacks on this thread if data is available
        result = tobii_device_process_callbacks(device);
