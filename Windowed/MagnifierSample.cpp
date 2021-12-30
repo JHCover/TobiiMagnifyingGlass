@@ -52,7 +52,7 @@
 #include <string.h>
 
 // For simplicity, the sample uses a constant magnification factor.
-#define MAGFACTOR  2.0f
+#define MAGFACTOR  1.5f
 #define RESTOREDWINDOWSTYLES WS_SIZEBOX | WS_SYSMENU | WS_CLIPCHILDREN | WS_CAPTION | WS_MAXIMIZEBOX
 
 // Global variables and strings.
@@ -64,8 +64,7 @@ HWND                hwndMag;
 HWND                hwndHost;
 RECT                magWindowRect;
 RECT                hostWindowRect;
-int width = (int)((magWindowRect.right - magWindowRect.left) / MAGFACTOR);
-int height = (int)((magWindowRect.bottom - magWindowRect.top) / MAGFACTOR);
+
 RECT sourceRect{};
 int horizontal = 0;
 int vertical = 0;
@@ -83,7 +82,8 @@ tobii_error_t       result;
 tobii_device_t*     device = NULL;
 void gaze_point_callback(tobii_gaze_point_t const* gaze_point, void* /* user_data */)
 {
-    
+    int width = (int)((magWindowRect.right - magWindowRect.left) / MAGFACTOR);
+    int height = (int)((magWindowRect.bottom - magWindowRect.top) / MAGFACTOR);
 
     // Check that the data is valid before using it
     if (gaze_point->validity == TOBII_VALIDITY_VALID)
@@ -372,6 +372,8 @@ void CALLBACK UpdateMagWindow(HWND /*hwnd*/, UINT /*uMsg*/, UINT_PTR /*idEvent*/
     sourceRect.top = mousePoint.y -  height / 2;*/
 
     // Don't scroll outside desktop area.
+       int width = (int)((magWindowRect.right - magWindowRect.left) / MAGFACTOR);
+       int height = (int)((magWindowRect.bottom - magWindowRect.top) / MAGFACTOR);
     if (sourceRect.left < 0)
     {
         sourceRect.left = 0;
